@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Flappy Bird Mini</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #70c5ce;
+      font-family: sans-serif;
+    }
+
+    canvas {
+      display: block;
+      margin: 0 auto;
+      background: #70c5ce;
+    }
+
+    #score {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 24px;
+      font-weight: bold;
+      color: white;
+      text-shadow: 2px 2px #444;
+    }
+
+    #startText {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 28px;
+      color: white;
+      font-weight: bold;
+      text-shadow: 2px 2px #444;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="400" height="600"></canvas>
+  <div id="score">Score: 0</div>
+  <div id="startText">Tap to Start</div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+    const startText = document.getElementById("startText");
+
+    let bird = {
+      x: 80,
+      y: 200,
+      radius: 15,
+      gravity: 0.6,
+      lift: -10,
+      velocity: 0
+    };
+
+    let pipes = [];
+    let score = 0;
+    let frame = 0;
+    let gameOver = false;
+    let gameStarted = false;
+
+    function drawBird() {
+      ctx.beginPath();
+      ctx.arc(bird.x, bird.y, bird.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#FFD700";
+      ctx.fill();
+      ctx.closePath();
+    }
+
+    function drawPipe(pipe) {
+      ctx.fillStyle = "#228B22";
+      ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
+      ctx.fillRect(pipe.x, pipe.bottom, pipe.width, canvas.height - pipe.bottom);
+    }
+
+    function updatePipes() {
+      if (frame % 90 === 0) {
+        let gap = 120;
+        let top = Math.random() * (canvas.height - gap - 100) + 20;
+        pipes.push({
+          x: canvas.width,
+          width: 50,
+          top: top,
+          bottom: top + gap,
+          passed: false
+        });
+      }
+
+      pipes.forEach((pipe, i) => {
+        pipe.x -= 2;
+
+        // Score update
+        if (!pipe.passed && pipe.x + pipe.width < bird.x) {
+          score++;
+          pipe.passed = true;
+        }
+
+        // Collision detection
+        if (
+          bird.x + bird.radius > pipe.x &&
+          bird.x - bird.radius < pipe.x + pipe.width &&
+          (bird.y - bird.radius < pipe.top || bird.y + bird.radius > pipe.bottom)
+        ) {
+          gameOver = true;
+        }
+
+        // Remove off-screen pipes
+        if (pipe.x + pipe.width < 0) {
+          pipes.splice(i, 1);
+        }
+      });
+    }
+
+    function drawBackground() {
+      ctx.fillStyle = "#70c5ce";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function update() {
+      if (!gameStarted) return;
+
+      if (gameOver) {
+        startText.innerText = "Game Over\nTap to Restart";
+        return;
+      }
+
+      drawBackground();
+
+      bird.velocity += bird.gravity;
+      bird.y += bird.velocity;
+
+      if (bird.y + bird.radius > canvas.height || bird.y - bird.radius < 0) {
+        gameOver = true;
+      }
+
+      drawBird();
+      updatePipes();
+      pipes.forEach(drawPipe);
+
+      scoreEl.innerText = `Score: ${score}`;
+      frame++;
+      requestAnimationFrame(update);
+    }
+
+    function resetGame() {
+      bird.y = 200;
+      bird.velocity = 0;
+      pipes = [];
+      score = 0;
+      frame = 0;
+      gameOver = false;
+      scoreEl.innerText = "Score: 0";
+      update();
+    }
+
+    canvas.addEventListener("click", () => {
+      if (!gameStarted || gameOver) {
+        gameStarted = true;
+        startText.style.display = "none";
+        resetGame();
+      } else {
+        bird.velocity = bird.lift;
+      }
+    });
+
+    canvas.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      canvas.dispatchEvent(new Event("click"));
+    });
+
+    update();
+  </script>
+</body>
+</html>
